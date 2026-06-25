@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informe de Inteligencia de Negocio - Diagnóstico Inicial y EDA</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* KIT DE MARCA - PALETA CROMÁTICA CORPORATIVA */
+        :root {
+            --primary-color: #0F172A; /* Azul Pizarra Oscuro / Ejecutivo */
+            --secondary-color: #0284C7; /* Azul Negocio / Enfoque */
+            --accent-color: #F59E0B; /* Ámbar / Alertas y Resaltados */
+            --success-color: #10B981; /* Verde / Cumplimiento */
+            --danger-color: #EF4444; /* Rojo / Riesgos */
+            --bg-light: #F8FAFC; /* Fondo General Claro */
+            --card-light: #FFFFFF;
+            --text-main: #334155;
+            --text-muted: #64748B;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* HEADER */
+        header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #1E293B 100%);
+            color: white;
+            padding: 35px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        header h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: -0.05em;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: #94A3B8;
+            font-size: 1.1rem;
+        }
+
+        /* CONTROLES Y FILTROS */
+        .filter-bar {
+            background: var(--card-light);
+            padding: 15px 25px;
+            border-radius: 8px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            border: 1px solid #E2E8F0;
+        }
+
+        .filter-bar span {
+            font-weight: 600;
+            color: var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-select {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: 1px solid #CBD5E1;
+            background-color: #FFF;
+            color: var(--text-main);
+            font-size: 0.9rem;
+            cursor: pointer;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .filter-select:focus {
+            border-color: var(--secondary-color);
+        }
+
+        /* DASHBOARD METRICS (TARJETAS DE KPI) */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: var(--card-light);
+            padding: 25px;
+            border-radius: 10px;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.02);
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 20px -5px rgba(2, 132, 199, 0.1);
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+        }
+
+        .kpi-card.primary::before { background-color: var(--secondary-color); }
+        .kpi-card.success::before { background-color: var(--success-color); }
+        .kpi-card.danger::before { background-color: var(--danger-color); }
+        .kpi-card.warning::before { background-color: var(--accent-color); }
+
+        .kpi-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .kpi-number {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            margin-top: 5px;
+        }
+
+        .kpi-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .kpi-icon {
+            font-size: 2.2rem;
+            opacity: 0.25;
+        }
+        .kpi-card.primary .kpi-icon { color: var(--secondary-color); }
+        .kpi-card.success .kpi-icon { color: var(--success-color); }
+        .kpi-card.danger .kpi-icon { color: var(--danger-color); }
+        .kpi-card.warning .kpi-icon { color: var(--accent-color); }
+
+        /* SECCIONES Y GRÁFICOS */
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .card-wrapper {
+            background: var(--card-light);
+            border-radius: 10px;
+            border: 1px solid #E2E8F0;
+            padding: 25px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.01);
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid #F1F5F9;
+            padding-bottom: 10px;
+        }
+
+        /* GRÁFICOS VECTORIALES (SVG) */
+        .chart-placeholder {
+            width: 100%;
+            height: 280px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* TABLAS CON FORMATO CONDICIONAL */
+        .table-responsive {
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background-color: #F8FAFC;
+            color: var(--primary-color);
+            padding: 12px 16px;
+            font-weight: 600;
+            border-bottom: 2px solid #E2E8F0;
+        }
+
+        td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #E2E8F0;
+            color: var(--text-main);
+        }
+
+        tr:hover {
+            background-color: #F1F5F9;
+        }
+
+        /* Formato Condicional */
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-success { background-color: #DCFCE7; color: #166534; }
+        .badge-warning { background-color: #FEF3C7; color: #92400E; }
+        .badge-danger { background-color: #FEE2E2; color: #991B1B; }
+
+        .cell-alert-danger { background-color: #FEF2F2; color: var(--danger-color); font-weight: 600; }
+        .cell-alert-warning { background-color: #FFFBEB; color: #D97706; }
+
+        /* MARCO METODOLÓGICO */
+        .methodology-box {
+            background-color: #F1F5F9;
+            border-left: 4px solid var(--primary-color);
+            padding: 15px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 25px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Informe Técnico Corporativo: Diagnóstico de Datos y Estructura Analítica</h1>
+        <p>Fase Inicial de Data Quality & Exploratory Data Analysis (EDA) para Decisiones Estratégicas</p>
+    </header>
+
+    <div class="filter-bar">
+        <span><i class="fa-solid fa-filter"></i> Filtros de Control Inicial:</span>
+        <select class="filter-select">
+            <option>Entidad: Todas las Hojas</option>
+            <option>VENTAS (Fact Table)</option>
+            <option>PRODUCTOS (Dimensión)</option>
+            <option>CLIENTES (Dimensión)</option>
+            <option>DISTRIBUIDORES (Dimensión)</option>
+        </select>
+        <select class="filter-select">
+            <option>Estatus de Datos: Todos</option>
+            <option>Registros Limpios</option>
+            <option>Anomalías Detectadas</option>
+        </select>
+    </div>
+
+    <div class="kpi-grid">
+        <div class="kpi-card primary">
+            <div class="kpi-content">
+                <div>
+                    <div class="kpi-title">Muestra Histórica Total</div>
+                    <div class="kpi-number">161,617</div>
+                </div>
+                <i class="fa-solid fa-database kpi-icon"></i>
+            </div>
+        </div>
+        <div class="kpi-card success">
+            <div class="kpi-content">
+                <div>
+                    <div class="kpi-title">Volumen Ventas Unidades</div>
+                    <div class="kpi-number">3.86 M</div>
+                </div>
+                <i class="fa-solid fa-cart-shopping kpi-icon"></i>
+            </div>
+        </div>
+        <div class="kpi-card danger">
+            <div class="kpi-content">
+                <div>
+                    <div class="kpi-title">Tasa de Devolución Logística</div>
+                    <div class="kpi-number">2.73%</div>
+                </div>
+                <i class="fa-solid fa-arrow-rotate-left kpi-icon"></i>
+            </div>
+        </div>
+        <div class="kpi-card warning">
+            <div class="kpi-content">
+                <div>
+                    <div class="kpi-title">Registros con Alertas (Anomalías)</div>
+                    <div class="kpi-number">18</div>
+                </div>
+                <i class="fa-solid fa-triangle-exclamation kpi-icon"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="methodology-box">
+        <strong>Nota del Consultor Senior:</strong> Se ha validado que el modelo físico hereda una arquitectura limpia en <strong>Esquema Estrella</strong>. Sin embargo, antes de proceder a la creación del Data Warehouse permanente, la gobernanza de datos exige documentar los siguientes problemas estructurales descubiertos durante la fase actual de auditoría de atributos.
+    </div>
+
+    <div class="main-content">
+        <div class="card-wrapper">
+            <div class="card-title"><i class="fa-solid fa-chart-line"></i> Distribución de Transacciones Crudas por Dimensión de Negocio</div>
+            <div class="chart-placeholder">
+                <svg viewBox="0 0 700 250" width="100%" height="100%">
+                    <rect x="50" y="40" width="80" height="170" fill="#0284C7" rx="4"/>
+                    <rect x="220" y="150" width="80" height="60" fill="#0F172A" rx="4"/>
+                    <rect x="390" y="190" width="80" height="20" fill="#64748B" rx="4"/>
+                    <rect x="560" y="195" width="80" height="15" fill="#F59E0B" rx="4"/>
+                    
+                    <text x="90" y="230" fill="#334155" font-weight="600" font-size="12" text-anchor="middle">VENTAS (Hechos)</text>
+                    <text x="260" y="230" fill="#334155" font-weight="600" font-size="12" text-anchor="middle">PRODUCTOS</text>
+                    <text x="430" y="230" fill="#334155" font-weight="600" font-size="12" text-anchor="middle">CLIENTES</text>
+                    <text x="600" y="230" fill="#334155" font-weight="600" font-size="12" text-anchor="middle">DISTRIBUIDORES</text>
+                    
+                    <text x="90" y="30" fill="#0284C7" font-weight="700" font-size="12" text-anchor="middle">161,617 reg.</text>
+                    <text x="260" y="140" fill="#0F172A" font-weight="700" font-size="12" text-anchor="middle">2,584 reg.</text>
+                    <text x="430" y="180" fill="#64748B" font-weight="700" font-size="12" text-anchor="middle">13 reg.</text>
+                    <text x="600" y="185" fill="#F59E0B" font-weight="700" font-size="12" text-anchor="middle">5 reg.</text>
+                    
+                    <line x1="20" y1="210" x2="680" y2="210" stroke="#CBD5E1" stroke-width="2"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="card-wrapper">
+            <div class="card-title"><i class="fa-solid fa-chart-pie"></i> Análisis de Complejidad de Datos</div>
+            <div class="chart-placeholder">
+                <svg viewBox="0 0 200 200" width="100%" height="100%">
+                    <circle cx="100" cy="100" r="70" fill="none" stroke="#10B981" stroke-width="25"/>
+                    <circle cx="100" cy="100" r="70" fill="none" stroke="#EF4444" stroke-width="25" stroke-dasharray="40 440" stroke-dashoffset="100"/>
+                    <text x="100" y="105" font-size="16" font-weight="700" fill="#0F172A" text-anchor="middle">99.9% OK</text>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <div class="card-wrapper" style="margin-bottom: 25px;">
+        <div class="card-title"><i class="fa-solid fa-list-check"></i> Auditoría Específica por Atributos y Mapeo de Criticidad</div>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Origen (Libro)</th>
+                        <th>Campo Afectado</th>
+                        <th>Muestra Analizada / Tipo Detectado</th>
+                        <th>Severidad de Error</th>
+                        <th>Diagnóstico Técnico Extraído del Negocio</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>VENTAS</strong></td>
+                        <td><code>Cantidad_vendida</code></td>
+                        <td>Flotante - Registro ID: 22548</td>
+                        <td><span class="badge badge-danger">Crítico</span></td>
+                        <td class="cell-alert-danger">Presencia de valor negativo (-500.0). Altera el volumen y cálculo de KPI comercial.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>VENTAS</strong></td>
+                        <td><code>Cantidad Devoluciones</code></td>
+                        <td>Flotante - Registro ID: 29359</td>
+                        <td><span class="badge badge-danger">Crítico</span></td>
+                        <td class="cell-alert-danger">Presencia de devolución negativa (-600.0). Rompe el comportamiento de logística inversa.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>PRODUCTOS</strong></td>
+                        <td><code>Categoría</code></td>
+                        <td>Texto - Catálogo Maestro</td>
+                        <td><span class="badge badge-warning">Medio</span></td>
+                        <td class="cell-alert-warning">Falta de estandarización textual (Duplicidad semántica entre "Herramienta" y "herramienta").</td>
+                    </tr>
+                    <tr>
+                        <td><strong>CLIENTES</strong></td>
+                        <td><code>Clientekey</code></td>
+                        <td>Flotante - Registro: "Juan Bautista"</td>
+                        <td><span class="badge badge-danger">Crítico</span></td>
+                        <td class="cell-alert-danger">Fila huérfana con ID nulo (NaN). Fuerza a toda la clave primaria a mutar a tipo decimal.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>DISTRIBUIDORES</strong></td>
+                        <td><code>Pais / Ciudad</code></td>
+                        <td>Texto - Registro ID: 777 ("la mundial")</td>
+                        <td><span class="badge badge-warning">Medio</span></td>
+                        <td class="cell-alert-warning">Campos vacíos de localización geográfica. Impedirá el mapeo regional del origen de ventas.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>
